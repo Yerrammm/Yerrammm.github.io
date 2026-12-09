@@ -1,112 +1,82 @@
-
-// MOBILE NAVIGATION
-
 const menuToggle = document.getElementById("menu-toggle");
 const navLinks = document.getElementById("nav-links");
+const year = document.getElementById("year");
+const themeToggle = document.getElementById("theme-toggle");
+const themeLabel = themeToggle?.querySelector(".theme-label");
+const themeIcon = themeToggle?.querySelector(".theme-icon");
 
-if (menuToggle && navLinks) {
-
-    menuToggle.addEventListener("click", function () {
-
-        navLinks.classList.toggle("show");
-
-        const expanded = navLinks.classList.contains("show");
-
-        menuToggle.setAttribute("aria-expanded", String(expanded));
-
-    });
-
+if (year) {
+  year.textContent = new Date().getFullYear();
 }
 
+// Restore the visitor's saved theme. Dark mode is the default.
+const savedTheme = localStorage.getItem("portfolio-theme");
+document.documentElement.dataset.theme =
+  savedTheme === "light" ? "light" : "dark";
 
-// CLOSE MOBILE MENU AFTER CLICKING A LINK
+function updateThemeButton() {
+  const isLight = document.documentElement.dataset.theme === "light";
 
-const navigationItems = document.querySelectorAll(".nav-links a");
+  if (themeLabel) themeLabel.textContent = isLight ? "Dark mode" : "Light mode";
+  if (themeIcon) themeIcon.textContent = isLight ? "☾" : "☼";
 
-navigationItems.forEach(function (item) {
+  if (themeToggle) {
+    themeToggle.setAttribute("aria-pressed", String(isLight));
+    themeToggle.setAttribute(
+      "aria-label",
+      isLight ? "Switch to dark mode" : "Switch to light mode"
+    );
+  }
+}
 
-    item.addEventListener("click", function () {
+updateThemeButton();
 
-        if (navLinks) {
-            navLinks.classList.remove("show");
-        }
+themeToggle?.addEventListener("click", () => {
+  const nextTheme =
+    document.documentElement.dataset.theme === "light" ? "dark" : "light";
 
-        if (menuToggle) {
-            menuToggle.setAttribute("aria-expanded", "false");
-        }
-
-    });
-
+  document.documentElement.dataset.theme = nextTheme;
+  localStorage.setItem("portfolio-theme", nextTheme);
+  updateThemeButton();
 });
 
+if (menuToggle && navLinks) {
+  menuToggle.addEventListener("click", () => {
+    const isOpen = navLinks.classList.toggle("open");
+    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute(
+      "aria-label",
+      isOpen ? "Close menu" : "Open menu"
+    );
+  });
 
-// AUTOMATIC FOOTER YEAR
-
-const yearElement = document.getElementById("year");
-
-if (yearElement) {
-    yearElement.textContent = new Date().getFullYear();
+  navLinks.querySelectorAll("a").forEach((link) => {
+    link.addEventListener("click", () => {
+      navLinks.classList.remove("open");
+      menuToggle.setAttribute("aria-expanded", "false");
+      menuToggle.setAttribute("aria-label", "Open menu");
+    });
+  });
 }
 
-
-// ACTIVE NAVIGATION LINK
-
+// Highlight the navigation item for the section currently in view.
 const sections = document.querySelectorAll("main section[id]");
-const navItems = document.querySelectorAll(".nav-links a");
+const sectionLinks = document.querySelectorAll(".nav-links a");
 
-function updateActiveLink() {
+if ("IntersectionObserver" in window) {
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
 
-    let currentSection = "";
+        sectionLinks.forEach((link) => {
+          const active = link.getAttribute("href") === `#${entry.target.id}`;
+          link.classList.toggle("active", active);
+        });
+      });
+    },
+    { rootMargin: "-35% 0px -55% 0px" }
+  );
 
-    sections.forEach(function (section) {
-
-        const sectionTop = section.offsetTop - 160;
-
-        if (window.scrollY >= sectionTop) {
-            currentSection = section.id;
-        }
-
-    });
-
-    navItems.forEach(function (link) {
-
-        link.classList.remove("active");
-
-        if (link.getAttribute("href") === "#" + currentSection) {
-            link.classList.add("active");
-        }
-
-    });
-
-}
-
-window.addEventListener("scroll", updateActiveLink);
-updateActiveLink();
-
-
-// PROFILE PHOTO ERROR CHECK
-
-const profileImage = document.querySelector(".profile-image");
-
-if (profileImage) {
-
-    profileImage.addEventListener("error", function () {
-        console.error("Photo not found. Check Assets/profile.jpeg");
-    });
-
-}
-
-
-// RESUME FILE ERROR CHECK
-
-const resumeLink = document.querySelector(".hero-buttons a[download]");
-
-if (resumeLink) {
-
-    resumeLink.addEventListener("click", function (event) {
-
-        console.log("Resume download requested:", resumeLink.href);
-
-    });
-
+  sections.forEach((section) => observer.observe(section));
 }
