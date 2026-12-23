@@ -1,81 +1,56 @@
-const menuToggle = document.getElementById("menu-toggle");
-const navLinks = document.getElementById("nav-links");
-const year = document.getElementById("year");
+const get = id => document.getElementById(id);
+const menu = get('menu'), links = get('links'), theme = get('theme');
+get('year').textContent = new Date().getFullYear();
 
-if (year) {
-  year.textContent = new Date().getFullYear();
+function setMenu(open) {
+  links.classList.toggle('open', open);
+  menu.setAttribute('aria-expanded', String(open));
+  menu.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  menu.textContent = open ? '×' : '☰';
 }
-
-if (menuToggle && navLinks) {
-  menuToggle.addEventListener("click", () => {
-    const isOpen = navLinks.classList.toggle("open");
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
-    menuToggle.setAttribute("aria-label", isOpen ? "Close menu" : "Open menu");
-  });
-
-  navLinks.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      navLinks.classList.remove("open");
-      menuToggle.setAttribute("aria-expanded", "false");
-      menuToggle.setAttribute("aria-label", "Open menu");
-    });
-  });
-}
-
-const sections = document.querySelectorAll("main section[id]");
-const sectionLinks = document.querySelectorAll(".nav-links a");
-
-if ("IntersectionObserver" in window) {
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      sectionLinks.forEach((link) => {
-        const active = link.getAttribute("href") === `#${entry.target.id}`;
-        link.classList.toggle("active", active);
-      });
-    });
-  }, { rootMargin: "-35% 0px -55% 0px" });
-
-  sections.forEach((section) => observer.observe(section));
-}
-
-// Copy the LinkedIn-ready professional summary.
-const copySummaryButton = document.getElementById("copy-summary");
-const summaryText = document.getElementById("linkedin-summary-text");
-if (copySummaryButton && summaryText) {
-  copySummaryButton.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(summaryText.innerText.trim());
-      copySummaryButton.textContent = "Copied";
-      window.setTimeout(() => { copySummaryButton.textContent = "Copy summary"; }, 1800);
-    } catch {
-      copySummaryButton.textContent = "Select text to copy";
-    }
-  });
-}
-
-// Accessible dark/light theme toggle.
-const themeToggle = document.getElementById("theme-toggle");
-const themeIcon = themeToggle?.querySelector(".theme-icon");
-const themeLabel = themeToggle?.querySelector(".theme-label");
-const savedTheme = localStorage.getItem("portfolio-theme");
-const initialTheme = savedTheme === "dark" || savedTheme === "light" ? savedTheme : "light";
-document.documentElement.setAttribute("data-theme", initialTheme);
-function updateThemeControl() {
-  const isLight = document.documentElement.getAttribute("data-theme") === "light";
-  if (themeToggle) {
-    themeToggle.setAttribute("aria-pressed", String(isLight));
-    themeToggle.setAttribute("aria-label", isLight ? "Switch to dark mode" : "Switch to light mode");
+document.addEventListener('click', event => {
+  setMenu(menu.contains(event.target) && !links.classList.contains('open'));
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && links.classList.contains('open')) {
+    setMenu(false);
+    menu.focus();
   }
-  if (themeIcon) themeIcon.textContent = isLight ? "☾" : "☼";
-  if (themeLabel) themeLabel.textContent = isLight ? "Dark mode" : "Light mode";
+});
+function applyTheme(dark) {
+  document.documentElement.classList.toggle('dark', dark);
+  theme.textContent = dark ? '☀' : '☾';
+  theme.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
 }
-updateThemeControl();
-if (themeToggle) {
-  themeToggle.addEventListener("click", () => {
-    const nextTheme = document.documentElement.getAttribute("data-theme") === "light" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", nextTheme);
-    localStorage.setItem("portfolio-theme", nextTheme);
-    updateThemeControl();
-  });
+let saved;
+try { saved = localStorage.getItem('portfolio-theme'); } catch {}
+applyTheme(saved === 'dark');
+theme.onclick = () => {
+  const dark = !document.documentElement.classList.contains('dark');
+  applyTheme(dark);
+  try { localStorage.setItem('portfolio-theme', dark ? 'dark' : 'light'); } catch {}
+};
+
+const dialog = document.querySelector('dialog');
+const image = dialog.querySelector('img');
+document.querySelectorAll('.preview').forEach(button => {
+  button.onclick = () => {
+    const source = button.querySelector('img');
+    image.src = source.src;
+    image.alt = source.alt;
+    dialog.showModal();
+  };
+});
+get('close').onclick = () => dialog.close();
+dialog.onclick = event => { if (event.target === dialog) dialog.close(); };
+
+function highlight() {
+  const sections = [...document.querySelectorAll('section')];
+  const current = sections.filter(section => section.getBoundingClientRect().top <= 130).pop();
+  for (const link of links.children) {
+    if (link.hash === '#' + current?.id) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  }
 }
+window.addEventListener('scroll', highlight, {passive:true});
+highlight();
